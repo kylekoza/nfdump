@@ -796,6 +796,12 @@ static int pf_build_record(void *outBuff, size_t buffAvail, const pf_decoded_t *
     uint32_t baseOffset = sizeof(recordHeaderV4_t) + tableSize;
     uint32_t totalSize = baseOffset + extSize;
 
+    // the record header stores the record size and the extension offsets in 16 bits
+    if (totalSize > UINT16_MAX) {
+        dbg_printf("dataLinkFrameSection: decoded record of %u bytes exceeds the record size limit\n", totalSize);
+        return 0;
+    }
+
     if (totalSize > buffAvail) {
         LogError("dataLinkFrameSection: output record buffer too small (%u > %zu)", totalSize, buffAvail);
         return 0;
