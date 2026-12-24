@@ -235,6 +235,13 @@ static FlowSource_t *AddDynamicSource(collector_ctx_t *ctx, const ip128_t *ip) {
 
 }  // End of AddDynamicSource
 
+// remember the flow source of a sender IP, which matched a configured IP or CIDR block.
+// The index is a cache only - a large CIDR block must not grow it without limit.
+static inline void cacheFlowSource(collector_ctx_t *ctx, const ip128_t *ip, FlowSource_t *fs) {
+    if (ctx->index.count >= MAX_SOURCE_INDEX_ENTRIES) return;
+    insertFlowSource(ctx, ip, fs);
+}  // End of cacheFlowSource
+
 FlowSource_t *GetFlowSource(collector_ctx_t *ctx, const struct sockaddr_storage *nf_sender) {
     ip128_t ipAddr;
     uint32_t family;
@@ -258,12 +265,12 @@ FlowSource_t *GetFlowSource(collector_ctx_t *ctx, const struct sockaddr_storage 
 
     // not in index - check for any IP allowed
     if (ctx->any_source) {
-        // insert this IP into the index
-        if (!insertFlowSource(ctx, &ipAddr, ctx->any_source)) return NULL;
+        // every IP maps to this source - no need to remember the IP in the index,
+        // which would grow by one entry for each new sender address, forever
         ctx->any_source->ipAddr = ipAddr;
         ctx->any_source->sa_family = family;
         ctx->lru_fs = ctx->any_source;
-        dbg_printf("Any source - add to index\n");
+        dbg_printf("Any source\n");
         return ctx->any_source;
     }
 
@@ -274,7 +281,7 @@ FlowSource_t *GetFlowSource(collector_ctx_t *ctx, const struct sockaddr_storage 
             if (ip128_equal(&sa->ipList[i].mask, &zero128)) {
                 if (ip128_equal(&sa->ipList[i].net, &ipAddr)) {
                     FlowSource_t *fs = sa->fs;
-                    if (!insertFlowSource(ctx, &ipAddr, fs)) return NULL;
+                    cacheFlowSource(ctx, &ipAddr, fs);
                     fs->ipAddr = ipAddr;
                     fs->sa_family = family;
                     ctx->lru_fs = fs;
@@ -284,7 +291,7 @@ FlowSource_t *GetFlowSource(collector_ctx_t *ctx, const struct sockaddr_storage 
             } else {
                 if (ip_in_subnet(&ipAddr, &sa->ipList[i].net, &sa->ipList[i].mask)) {
                     FlowSource_t *fs = sa->fs;
-                    if (!insertFlowSource(ctx, &ipAddr, fs)) return NULL;
+                    cacheFlowSource(ctx, &ipAddr, fs);
                     fs->ipAddr = ipAddr;
                     fs->sa_family = family;
                     ctx->lru_fs = fs;

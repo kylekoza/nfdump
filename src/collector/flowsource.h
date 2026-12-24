@@ -102,6 +102,9 @@ typedef struct source_index_s {
     source_index_entry_t *entries;
     // start with this number of sources
 #define NUMSOURCES 8
+// sender IPs of a CIDR block are cached in the index up to this number of entries.
+// Further IPs are matched against the configured blocks for each packet.
+#define MAX_SOURCE_INDEX_ENTRIES 65536u
     uint32_t capacity;  // power of 2 sources
     uint32_t count;
 } source_index_t;
