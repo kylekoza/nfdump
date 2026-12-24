@@ -263,8 +263,6 @@ void Process_v1(void *in_buff, ssize_t in_buff_cnt, FlowSource_t *fs) {
             uint64_t bitMap = 0;
             BitMapSet(bitMap, EXgenericFlowID);
             BitMapSet(bitMap, EXipv4FlowID);
-            BitMapSet(bitMap, EXinterfaceID);
-            BitMapSet(bitMap, EXasRoutingV4ID);
 
             recordHeaderV4_t *recordHeader = (recordHeaderV4_t *)outBuff;
             *recordHeader = (recordHeaderV4_t){
